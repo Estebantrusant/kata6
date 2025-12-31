@@ -10,18 +10,27 @@ import java.util.stream.Stream;
 
 public class Main {
     public static void main(String[] args) throws SQLException {
-        try(Connection connection = DriverManager.getConnection("jdbc:sqlite:movies.db")) {
-            connection.setAutoCommit(false);
+        Connection connection = DriverManager.getConnection("jdbc:sqlite:movies.db");
+        checkDatabase(connection);
+        System.out.println("Starting Web Service on http://localhost:8080/histogram");
+        new MovieWebService(new DatabaseStore(connection)).execute();
+    }
+
+    private static void checkDatabase(Connection connection) throws SQLException {
+        boolean exists = connection.getMetaData()
+                .getTables(null, null, "movies", null)
+                .next();
+        if (!exists) {
+            System.out.println("Database empty. Importing from remote source...");
             importIfNeededInto(connection);
-            Desktop.create(new DatabaseStore(connection))
-                    .display()
-                    .setVisible(true);
         }
     }
 
     private static void importIfNeededInto(Connection connection) throws SQLException {
-        if(new File("movies.db").length() > 0) {return;}
         Stream<Movie> movies = new RemoteStore(MovieDeserializer::fromTsv).movies();
+        connection.setAutoCommit(false);
         new DatabaseRecorder(connection).record(movies);
+        connection.commit();
+        System.out.println("Import finished successfully");
     }
 }
