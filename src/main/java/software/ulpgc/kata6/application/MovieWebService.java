@@ -31,6 +31,7 @@ public class MovieWebService {
                 .x(type)
                 .y("Count")
                 .use(selectExtract(type));
+        ctx.result(HistogramSerializer.serialize(histogram));
     }
 
     private Function<Movie, Integer> selectExtract(String type) {

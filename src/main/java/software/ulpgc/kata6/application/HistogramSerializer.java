@@ -15,7 +15,7 @@ public class HistogramSerializer {
         for (int key : histogram) {
             dataNode.addProperty(String.valueOf(key), histogram.count(key));
         }
-        json.add("value", dataNode);
+        json.add("values", dataNode);
         return gson.toJson(json);
     }
 }
